@@ -1,0 +1,12 @@
+# ignorar datos locales 
+*.csv
+*.xlsx
+*.parquet
+
+#Ignorar credenciales 
+*.env
+*.json
+credentials/
+
+#Archivos del sistema
+.DS_Store
