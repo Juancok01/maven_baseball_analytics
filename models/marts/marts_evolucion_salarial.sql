@@ -1,9 +1,32 @@
-with universe as (
-select  msj.nombre_completo, mst.anio, mst.id_equipo, mst.salario,
-    lag(mst.salario) over(partition by mst.id_jugador order by mst.anio) as salario_anterior
-from `maven-practice.maven_final_project.stg_salarios` mst
-    join `maven-practice.maven_final_project.stg_jugadores` msj on mst.id_jugador = msj.id_jugador
+{{
+  config(
+    materialized='table',
+    partition_by={
+      "field": "anio_temporada",
+      "data_type": "int64",
+      "range": {
+        "start": 1985,
+        "end": 2025,
+        "interval": 1
+      }
+    }
+  )
+}}
+
+WITH salarios AS (
+    SELECT * FROM {{ ref('stg_salarios') }}
+),
+
+jugadores AS (
+    SELECT * FROM {{ ref('stg_jugadores') }}
 )
-select un.nombre_completo, un.anio, un.id_equipo, un.salario,
-    un.salario_anterior, (un.salario - un.salario_anterior) as aumento_salarial
-from universe un;
+
+SELECT
+    j.nombre_completo,
+    s.anio_temporada,
+    s.equipo_id,
+    s.salario,
+    LAG(s.salario) OVER (PARTITION BY j.jugador_id ORDER BY s.anio_temporada) AS salario_anio_anterior
+FROM salarios s
+LEFT JOIN jugadores j ON s.jugador_id = j.jugador_id
+ORDER BY s.anio_temporada DESC
